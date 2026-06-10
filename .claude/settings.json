@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s -X POST http://localhost:8080/api/front/messages -H \"Content-Type: application/json\" -d '{\"name\":\"Test\",\"email\":\"test@qq.com\",\"phone\":\"13800138000\",\"message\":\"Hello API\"}')",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql\" -u root -p123456 yong --default-character-set=utf8mb4 -e \"SELECT id, name, email, phone, readed, date FROM messages;\")",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql\" -u root -p123456 yong --default-character-set=utf8mb4 -e \"UPDATE messages SET date = DATE_FORMAT\\(date, '%Y-%m-%d %H:%i:%s'\\) WHERE date LIKE '%T%'; SELECT id, name, date FROM messages;\")",
+      "Bash(curl -s http://localhost:8080/api/admin/categories)",
+      "Bash(curl -s http://localhost:8080/api/admin/products)",
+      "Bash(curl -s http://localhost:8080/api/admin/enterprise-info)"
+    ]
+  }
+}

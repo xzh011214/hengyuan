@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npx vite *)",
+      "Bash(mkdir -p \"d:/自用项目/test-back/src/main/java/com/hengyuan/config\" \"d:/自用项目/test-back/src/main/java/com/hengyuan/common\" \"d:/自用项目/test-back/src/main/java/com/hengyuan/entity\" \"d:/自用项目/test-back/src/main/java/com/hengyuan/mapper\" \"d:/自用项目/test-back/src/main/java/com/hengyuan/service/impl\" \"d:/自用项目/test-back/src/main/java/com/hengyuan/controller/admin\" \"d:/自用项目/test-back/src/main/java/com/hengyuan/controller/front\" \"d:/自用项目/test-back/src/main/resources\" \"d:/自用项目/test-back/sql\")",
+      "Bash(netstat -ano)",
+      "Bash(taskkill /F /PID 11224)",
+      "Bash(powershell -Command \"Stop-Process -Id 11224 -Force\")"
+    ],
+    "additionalDirectories": [
+      "d:\\自用项目\\test-back\\src\\main\\java\\com\\hengyuan"
+    ]
+  }
+}
