@@ -23,6 +23,10 @@
             <el-icon><Odometer /></el-icon>
             <span>仪表盘</span>
           </el-menu-item>
+          <el-menu-item index="/admin/visitor">
+            <el-icon><Monitor /></el-icon>
+            <span>访客统计</span>
+          </el-menu-item>
           <el-menu-item index="/admin/products">
             <el-icon><Goods /></el-icon>
             <span>产品管理</span>
@@ -55,6 +59,18 @@
           <el-menu-item index="/admin/team">
             <el-icon><Avatar /></el-icon>
             <span>团队管理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/showcase">
+            <el-icon><Picture /></el-icon>
+            <span>展示项管理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/advantage">
+            <el-icon><Star /></el-icon>
+            <span>核心优势管理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/files">
+          <el-icon><Folder /></el-icon>
+            <span>附件管理</span>
           </el-menu-item>
         </el-menu>
       </el-aside>
@@ -118,7 +134,9 @@ export default {
         '/admin/settings': '系统设置',
         '/admin/banners': '轮播管理',
         '/admin/news': '新闻管理',
-        '/admin/team': '团队管理'
+        '/admin/team': '团队管理',
+        '/admin/showcase': '展示项管理',
+        '/admin/advantage': '核心优势管理'
       }
       return map[this.$route.path] || ''
     },

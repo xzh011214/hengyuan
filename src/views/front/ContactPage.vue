@@ -12,10 +12,15 @@
           <div class="contact__info" v-reveal>
             <div class="contact__info-card" v-for="info in contactInfos" :key="info.label">
               <i :class="info.icon"></i>
-              <div><h4>{{ info.label }}</h4><p>{{ info.value }}</p></div>
+              <div>
+                <h4>{{ info.label }}</h4>
+                <p>{{ info.value }}</p>
+              </div>
             </div>
             <div class="contact__social">
-              <a href="#" v-for="s in socials" :key="s.icon" :title="s.name"><i :class="s.icon"></i></a>
+              <a href="#" v-for="s in socials" :key="s.icon" :title="s.name">
+                <i :class="s.icon"></i>
+              </a>
             </div>
           </div>
           <div class="contact__form-wrap" v-reveal="200">
@@ -47,16 +52,12 @@
       </div>
     </section>
 
-    <!-- 地图占位 -->
+    <!-- 百度动态地图区域 -->
     <section class="map-section section-padding">
       <div class="container">
         <h2 class="section-title" v-reveal>公司位置</h2>
         <p class="section-subtitle" v-reveal="200">欢迎莅临参观指导</p>
-        <div class="map-placeholder" v-reveal="300">
-          <i class="fa-solid fa-map-location-dot"></i>
-          <p>江苏省南京市江宁区恒源大道88号 恒源建材产业园</p>
-          <span>地图加载区域（生产环境接入百度/高德地图）</span>
-        </div>
+        <div id="baidu-map" class="baidu-map-box" v-reveal="300"></div>
       </div>
     </section>
 
@@ -88,17 +89,35 @@ export default {
   components: { Navbar, Footer, PageBanner },
   data() {
     return {
-      activeFaq: [], submitting: false,
+      baiduMap: null,
+      mapScriptLoaded: false,
+      mapRetryCount: 0,
+      maxRetryTimes: 5,
+      // 公司坐标：惠州惠城区江北望新中路175号
+      pointLng: 114.418625,
+      pointLat: 23.123564,
+      mapKey: "NAWv99temP5rWO05n0nNo7XurTD4TNOo",
+
+      activeFaq: [],
+      submitting: false,
       form: { name: '', email: '', phone: '', message: '' },
       rules: {
         name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
-        email: [{ required: true, message: '请输入邮箱', trigger: 'blur' }, { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }],
-        phone: [{ required: true, message: '请输入联系电话', trigger: 'blur' }, { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号码', trigger: 'blur' }],
+        email: [
+          { required: true, message: '请输入邮箱', trigger: 'blur' },
+          { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+        ],
+        phone: [
+          { required: true, message: '请输入联系电话', trigger: 'blur' },
+          { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号码', trigger: 'blur' }
+        ],
         message: [{ required: true, message: '请输入留言内容', trigger: 'blur' }]
       },
       socials: [
-        { icon: 'fa-brands fa-weixin', name: '微信' }, { icon: 'fa-brands fa-weibo', name: '微博' },
-        { icon: 'fa-brands fa-tiktok', name: '抖音' }, { icon: 'fa-brands fa-qq', name: 'QQ' }
+        { icon: 'fa-brands fa-weixin', name: '微信' },
+        { icon: 'fa-brands fa-weibo', name: '微博' },
+        { icon: 'fa-brands fa-tiktok', name: '抖音' },
+        { icon: 'fa-brands fa-qq', name: 'QQ' }
       ],
       faqs: [
         { q: '如何获取产品报价？', a: '您可以通过本页面在线留言提交询价需求，或直接拨打客服电话025-8888-6666。我们的销售团队将在24小时内为您提供详细的产品报价和方案建议。' },
@@ -112,35 +131,123 @@ export default {
   computed: {
     contactInfos() {
       return [
-        { icon: 'fa-solid fa-location-dot', label: '公司地址', value: store.settings.contactAddress },
+        // 公司地址直接使用接口地址
+        { icon: 'fa-solid fa-location-dot', label: '公司地址', value: this.companyAddress },
         { icon: 'fa-solid fa-phone', label: '联系电话', value: store.settings.contactPhone },
         { icon: 'fa-solid fa-envelope', label: '电子邮箱', value: store.settings.contactEmail },
         { icon: 'fa-solid fa-clock', label: '工作时间', value: store.settings.workingHours }
       ]
+    },
+    // 地图及信息展示用的地址，直接取后台接口，无后台则用默认
+    companyAddress() {
+      return store.settings.contactAddress || '广东省惠州市惠城区江北望新中路175号'
+    }
+  },
+  mounted() {
+    const vm = this
+    window.initBaiduMap = function () {
+      vm.initMap()
+    }
+    this.loadBaiduMapScript()
+  },
+  beforeUnmount() {
+    delete window.initBaiduMap
+    if (this.baiduMap) {
+      this.baiduMap.destroy()
     }
   },
   methods: {
+    // 动态加载百度地图JSAPI
+    loadBaiduMapScript() {
+      if (this.mapScriptLoaded) return
+      const script = document.createElement('script')
+      script.src = `https://api.map.baidu.com/api?v=3.0&ak=${this.mapKey}&callback=initBaiduMap`
+      script.onload = () => {
+        this.mapScriptLoaded = true
+      }
+      script.onerror = () => {
+        console.error('百度地图JS脚本加载失败，请检查AK白名单配置！')
+      }
+      document.body.appendChild(script)
+    },
+    // 初始化百度地图（包含可点击导航的地址）
+    initMap() {
+      const mapBox = document.getElementById('baidu-map')
+      if (!mapBox) {
+        console.warn('地图DOM容器未渲染，300ms后重试')
+        setTimeout(() => this.initMap(), 300)
+        return
+      }
+      if (!window.BMap) {
+        this.mapRetryCount += 1
+        if (this.mapRetryCount >= this.maxRetryTimes) {
+          console.error(`百度地图API加载失败，已重试${this.maxRetryTimes}次，请检查AK白名单、网络、密钥权限`)
+          return
+        }
+        console.warn(`百度地图API加载延迟，300ms后重试（${this.mapRetryCount}/${this.maxRetryTimes}）`)
+        setTimeout(() => this.initMap(), 300)
+        return
+      }
+      this.mapRetryCount = 0
+      const BMap = window.BMap
+      const centerPoint = new BMap.Point(this.pointLng, this.pointLat)
+      this.baiduMap = new BMap.Map("baidu-map")
+      this.baiduMap.centerAndZoom(centerPoint, 16)
+      this.baiduMap.enableScrollWheelZoom(true)
+
+      const marker = new BMap.Marker(centerPoint)
+      this.baiduMap.addOverlay(marker)
+
+      // ========== 导航链接（PC + 移动端） ==========
+      const navUrlWeb = `https://api.map.baidu.com/direction?destination=${this.pointLat},${this.pointLng}&coord_type=bd09ll&mode=driving&output=html&src=yourCompanyName`
+      const navUrlApp = `baidumap://map/direction?destination=${this.pointLat},${this.pointLng}&coord_type=bd09ll&mode=driving&src=yourCompanyName`
+
+      // 弹窗中的地址直接使用后台接口地址
+      const infoWindow = new BMap.InfoWindow(`
+        <div style="padding:6px 10px;min-width:240px">
+          <h4 style="margin:4px 0 8px 0;color:#000;">恒源建材</h4>
+          <p style="margin:2px 0;font-size:13px;color:#555;">
+            地址：
+            <a id="map-address-link" href="javascript:void(0);"
+               onclick="var m=/iPhone|iPod|Android|ios/i.test(navigator.userAgent);if(m){window.location.href='${navUrlApp}';setTimeout(function(){window.location.href='${navUrlWeb}';},800);}else{window.open('${navUrlWeb}','_blank');}return false;"
+               style="color:#3d9a6a;text-decoration:underline;cursor:pointer;">
+              ${this.companyAddress}
+            </a>
+          </p>
+        </div>
+      `)
+      this.baiduMap.openInfoWindow(infoWindow, centerPoint)
+      marker.addEventListener("click", () => {
+        this.baiduMap.openInfoWindow(infoWindow, centerPoint)
+      })
+    },
     submitForm() {
       this.$refs.formRef.validate((valid) => {
         if (!valid) return
         this.submitting = true
         api.submitMessage({
-          name: this.form.name, email: this.form.email,
-          phone: this.form.phone, message: this.form.message
+          name: this.form.name,
+          email: this.form.email,
+          phone: this.form.phone,
+          message: this.form.message
         }).then(() => {
           this.$message({ type: 'success', message: '留言已成功提交，我们会尽快与您联系！' })
           this.$refs.formRef.resetFields()
         }).catch(() => {
-          // API 失败，降级本地存储
           store.messages.push({
             id: getNextMessageId(),
-            name: this.form.name, email: this.form.email,
-            phone: this.form.phone, message: this.form.message,
-            date: new Date().toLocaleString('zh-CN', { hour12: false }), read: false
+            name: this.form.name,
+            email: this.form.email,
+            phone: this.form.phone,
+            message: this.form.message,
+            date: new Date().toLocaleString('zh-CN', { hour12: false }),
+            read: false
           })
           this.$message({ type: 'success', message: '留言已提交（离线模式）' })
           this.$refs.formRef.resetFields()
-        }).finally(() => { this.submitting = false })
+        }).finally(() => {
+          this.submitting = false
+        })
       })
     }
   }
@@ -173,13 +280,7 @@ export default {
 .submit-btn { width: 100%; height: 48px; font-size: 1rem; font-weight: 600; letter-spacing: 1px; border-radius: 12px; }
 .submit-btn i { margin-right: 6px; }
 .map-section { background: var(--accent-light-gray); }
-.map-placeholder {
-  background: #e8edf2; border-radius: var(--card-radius); padding: 80px 24px;
-  text-align: center; color: var(--text-muted);
-}
-.map-placeholder > i { font-size: 3rem; color: var(--brand-primary-light); opacity: .6; margin-bottom: 16px; display: block; }
-.map-placeholder p { font-size: 1.05rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 8px; }
-.map-placeholder span { font-size: .85rem; }
+.baidu-map-box { width: 100%; height: 420px; border-radius: var(--card-radius); }
 .faq-section { background: #fff; }
 .faq-collapse { max-width: 800px; margin: 0 auto; }
 .faq-collapse :deep(.el-collapse-item__header) { font-size: 1rem; font-weight: 500; }
@@ -189,5 +290,6 @@ export default {
   .contact__info { flex: none; width: 100%; }
   .contact__form-row { grid-template-columns: 1fr; }
   .contact__form-card { padding: 24px; }
+  .baidu-map-box { height: 320px; }
 }
 </style>

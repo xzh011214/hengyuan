@@ -41,12 +41,32 @@
 
           <!-- 右侧产品区 -->
           <div class="products__main">
+            <!-- 工具栏：新增刷新控件 -->
             <div class="products__toolbar" v-reveal="200">
               <el-radio-group v-model="statusFilter" size="small">
                 <el-radio-button label="all">全部状态</el-radio-button>
                 <el-radio-button label="active">已上架</el-radio-button>
               </el-radio-group>
-              <span class="products__total">共 {{ filteredProducts.length }} 款产品</span>
+
+              <div class="toolbar-right">
+                <span class="products__total">共 {{ filteredProducts.length }} 款产品</span>
+                <!-- 刷新区域 -->
+                <div class="refresh-control">
+                  <el-button
+                    :icon="Refresh"
+                    :loading="refreshing"
+                    size="small"
+                    text
+                    @click="manualRefresh"
+                  >
+                    刷新
+                  </el-button>
+                  <div class="countdown-tip" v-if="refreshCountdown > 0">
+                    <i class="fa-regular fa-clock"></i>
+                    {{ refreshCountdown }}s自动刷新
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="products__grid">
@@ -148,18 +168,20 @@
     <Footer />
   </div>
 </template>
-
 <script>
+
 import { store } from '@/stores/data.js'
 import Navbar from '@/components/front/Navbar.vue'
 import Footer from '@/components/front/Footer.vue'
 import PageBanner from '@/components/front/PageBanner.vue'
 // 导入后端根地址
 import { BACKEND_BASE } from '@/api/request'
+// 导入ElementPlus刷新图标
+import { Refresh } from '@element-plus/icons-vue'
 
 export default {
   name: 'ProductPage',
-  components: { Navbar, Footer, PageBanner },
+  components: { Navbar, Footer, PageBanner,Refresh},
   data() {
     return {
       activeCategory: null,
@@ -170,6 +192,13 @@ export default {
       store,
       // 图片基础路径
       imgBase: BACKEND_BASE,
+
+      // 自动刷新相关
+      refreshTimer: null,
+      countdownTimer: null,
+      refreshCountdown: 30,
+      refreshing: false,
+
       scenarios: [
         { icon: 'fa-solid fa-building', title: '住宅建筑', desc: '为高层住宅、别墅小区等提供绿色环保建材，提升居住品质与节能效果。' },
         { icon: 'fa-solid fa-shop', title: '商业综合体', desc: '适用于购物中心、写字楼、酒店等大型商业项目，满足高标准的防火与安全要求。' },
@@ -189,15 +218,16 @@ export default {
       return store.products.filter(p => p.status)
     },
     filteredProducts() {
-      let list = store.products
-      if (this.activeCategory !== null) {
-        list = list.filter(p => p.categoryId === this.activeCategory)
-      }
-      if (this.statusFilter === 'active') {
-        list = list.filter(p => p.status)
-      }
-      return list
-    },
+  let list = store.products
+  if (this.activeCategory !== null) {
+    // 将 catId 改为 this.activeCategory
+    list = list.filter(p => p.categoryId === this.activeCategory)
+  }
+  if (this.statusFilter === 'active') {
+    list = list.filter(p => p.status)
+  }
+  return list
+},
     drawerTitle() {
       return this.currentProduct ? '产品详情 - ' + this.currentProduct.name : '产品详情'
     }
@@ -205,6 +235,12 @@ export default {
   mounted() {
     const catId = this.$route.query.categoryId
     if (catId) this.activeCategory = Number(catId)
+    // 页面挂载启动自动刷新
+    this.startAutoRefresh()
+  },
+  beforeUnmount() {
+    // 销毁定时器，防止内存泄漏
+    this.stopAutoRefresh()
   },
   methods: {
     getCatCount(catId) {
@@ -217,15 +253,46 @@ export default {
     openDetail(product) {
       this.currentProduct = product
       this.drawerVisible = true
+    },
+
+    // 手动刷新
+    manualRefresh() {
+      this.refreshing = true
+      // 重置倒计时
+      this.refreshCountdown = 30
+      // 模拟重新拉取数据（如果有接口请求替换此处）
+      setTimeout(() => {
+        this.refreshing = false
+        this.$message.success('产品列表已刷新')
+      }, 600)
+    },
+    // 开启自动刷新
+    startAutoRefresh() {
+      // 30秒执行一次刷新
+      this.refreshTimer = setInterval(() => {
+        this.manualRefresh()
+      }, 30000)
+      // 每秒倒计时减1
+      this.countdownTimer = setInterval(() => {
+        if (this.refreshCountdown > 0) {
+          this.refreshCountdown--
+        } else {
+          this.refreshCountdown = 30
+        }
+      }, 1000)
+    },
+    // 停止自动刷新
+    stopAutoRefresh() {
+      if (this.refreshTimer) clearInterval(this.refreshTimer)
+      if (this.countdownTimer) clearInterval(this.countdownTimer)
     }
   }
 }
 </script>
-
 <style scoped>
 /* 分类布局 */
 .products__layout { display: flex; gap: 30px; align-items: flex-start; }
-.products__sidebar { flex: 0 0 220px; position: sticky; top: 90px; }
+.products__sidebar { flex: 0 0 220px; position: sticky; top: 110px; }
 .sidebar-title { font-size: 1rem; font-weight: 600; color: var(--text-primary); margin-bottom: 16px; }
 .sidebar-title i { color: var(--brand-primary); margin-right: 8px; }
 .category-list { display: flex; flex-direction: column; gap: 2px; }
@@ -248,7 +315,31 @@ export default {
   margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #eee;
   flex-wrap: wrap; gap: 12px;
 }
+/* 工具栏右侧容器 */
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
 .products__total { font-size: .88rem; color: var(--text-muted); }
+
+/* 刷新控件样式 */
+.refresh-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.countdown-tip {
+  font-size: 0.78rem;
+  color: var(--brand-primary);
+  background: rgba(44, 122, 77, 0.08);
+  padding: 3px 10px;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+.countdown-tip i {
+  margin-right: 4px;
+}
 
 /* 产品网格 */
 .products__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
@@ -256,9 +347,27 @@ export default {
   background: #fff; border-radius: var(--card-radius); overflow: hidden;
   box-shadow: var(--card-shadow); display: flex; flex-direction: column;
 }
-.product-card__img { position: relative; height: 200px; overflow: hidden; }
-.product-card__img img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
-.product-card:hover .product-card__img img { transform: scale(1.08); }
+/* 修复图片显示不全核心代码 */
+.product-card__img { 
+  position: relative; 
+  height: auto;
+  aspect-ratio: 16 / 12; 
+  overflow: hidden; 
+  background: #f7f7f7; 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.product-card__img img { 
+  width: 100%; 
+  height: 100%; 
+  object-fit: contain; 
+  transition: transform .4s ease; 
+}
+.product-card:hover .product-card__img img { 
+  transform: scale(1.04); 
+}
+
 .product-card__img-overlay {
   position: absolute; inset: 0; background: rgba(0,0,0,.4);
   display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .3s ease;
@@ -285,6 +394,8 @@ export default {
   .category-item { padding: 8px 14px; font-size: .85rem; }
   .category-count { display: none; }
   .products__grid { grid-template-columns: repeat(2, 1fr); }
+  .toolbar-right { gap: 8px; }
+  .countdown-tip { display: none; }
 }
 
 .empty-state { text-align: center; padding: 60px 0; color: var(--text-muted); }
@@ -329,7 +440,8 @@ export default {
   .scenarios__grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 768px) {
-  .products__grid { grid-template-columns: 1fr; max-width: 400px; margin: 0 auto; }
+  .products__grid { grid-template-columns: 1fr; max-width: 100%; margin: 0 auto; }
   .scenarios__grid { grid-template-columns: 1fr; max-width: 400px; margin: 0 auto; }
+  .toolbar-right { flex-wrap: wrap; justify-content: flex-end; }
 }
-</style>
+</style> 

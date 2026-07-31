@@ -2,7 +2,9 @@
 import axios from 'axios'
 
 // 后端根地址（图片/静态资源使用，不带 /api）
-export const BACKEND_BASE = 'http://localhost:8080'
+// export const BACKEND_BASE = 'http://localhost:8080'
+export const BACKEND_BASE = 'http://8.148.210.176:8080'
+// export const BACKEND_BASE = ''
 // 接口地址（带 /api，给请求用）
 const API_BASE = BACKEND_BASE + '/api'
 

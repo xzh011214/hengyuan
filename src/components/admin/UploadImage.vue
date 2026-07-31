@@ -15,7 +15,6 @@
       </div>
 
       <template v-else-if="previewUrl">
-        <!-- 拼接后端完整地址 -->
         <img :src="imgBase + previewUrl" class="upload-preview" />
         <div class="upload-overlay">
           <el-icon :size="20"><Edit /></el-icon>
@@ -60,9 +59,20 @@ export default {
   name: 'UploadImage',
   components: { Loading, Edit, Refresh, Delete },
   props: {
+    // 图片路径（双向绑定）
     modelValue: {
       type: String,
       default: ''
+    },
+    // 【必填】关联业务类型，如 'product', 'banner', 'showcase', 'team', 'advantage'
+    relatedType: {
+      type: String,
+      required: true
+    },
+    // 【可选】关联业务ID，编辑时传入，新增时可不传或传 null
+    relatedId: {
+      type: Number,
+      default: null
     }
   },
   emits: ['update:modelValue'],
@@ -80,7 +90,7 @@ export default {
       handler(val) {
         this.previewUrl = val || ''
       },
-      immediate: true // 初始化时立即执行赋值，解决回显问题
+      immediate: true
     }
   },
   methods: {
@@ -115,7 +125,8 @@ export default {
 
       this.loading = true
       try {
-        const imgUrl = await uploadFile(file)
+        // 上传时传递关联参数
+        const imgUrl = await uploadFile(file, this.relatedType, this.relatedId)
         console.log('上传返回图片地址：', imgUrl)
         this.previewUrl = imgUrl
         this.$emit('update:modelValue', imgUrl)
@@ -226,7 +237,6 @@ export default {
   margin-top: 6px;
 }
 
-/* 加载遮罩 */
 .loading-mask {
   position: absolute;
   inset: 0;

@@ -14,7 +14,9 @@
           <a href="#" class="footer__social-icon" title="微信"><i class="fa-brands fa-weixin"></i></a>
           <a href="#" class="footer__social-icon" title="微博"><i class="fa-brands fa-weibo"></i></a>
           <a href="#" class="footer__social-icon" title="抖音"><i class="fa-brands fa-tiktok"></i></a>
-          <a href="#" class="footer__social-icon" title="电话"><i class="fa-solid fa-phone"></i></a>
+          <a :href="'tel:' + settings.contactPhone" class="footer__social-icon" title="拨打联系电话">
+            <i class="fa-solid fa-phone"></i>
+          </a>
         </div>
       </div>
 
@@ -36,7 +38,12 @@
         <h4 class="footer__col-title">联系方式</h4>
         <ul class="footer__contact">
           <li><i class="fa-solid fa-location-dot"></i> {{ settings.contactAddress }}</li>
-          <li><i class="fa-solid fa-phone"></i> {{ settings.contactPhone }}</li>
+          <li>
+            <i class="fa-solid fa-phone"></i>
+            <a :href="'tel:' + settings.contactPhone" class="contact-tel">
+              {{ settings.contactPhone }}
+            </a>
+          </li>
           <li><i class="fa-solid fa-envelope"></i> {{ settings.contactEmail }}</li>
           <li><i class="fa-solid fa-clock"></i> {{ settings.workingHours }}</li>
         </ul>
@@ -46,7 +53,7 @@
     <!-- 版权栏 -->
     <div class="footer__bottom">
       <div class="container">
-        <p>&copy; {{ currentYear }} 恒源建材有限公司 版权所有 | 苏ICP备XXXXXXXX号</p>
+        <p>&copy; {{ currentYear }} 恒源建材有限公司 版权所有 | 粤ICP备XXXXXXXX号</p>
       </div>
     </div>
   </footer>

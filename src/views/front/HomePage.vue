@@ -82,9 +82,9 @@
 
     <!-- ===== 4. 产品大图展示（全宽图+文字叠加） ===== -->
     <section class="showcase">
-      <div class="showcase__item" v-for="(item, i) in showcaseItems" :key="i">
+      <div class="showcase__item" v-for="(item, i) in showcaseItems" :key="item.id">
         <div class="showcase__bg img-hover-zoom">
-          <img :src="item.image" :alt="item.title" loading="lazy" />
+          <img :src="getImageUrl(item.image)" :alt="item.title" loading="lazy" />
         </div>
         <div class="showcase__overlay" :style="{ background: item.overlay }"></div>
         <div class="showcase__text" v-reveal>
@@ -159,6 +159,8 @@ import { store } from '@/stores/data.js'
 import Navbar from '@/components/front/Navbar.vue'
 import Footer from '@/components/front/Footer.vue'
 import LoadingScreen from '@/components/front/LoadingScreen.vue'
+import { getHomeIndexData } from '@/api/index.js'
+import { BACKEND_BASE } from '@/api/request.js'
 
 export default {
   name: 'HomePage',
@@ -167,37 +169,9 @@ export default {
     return {
       store,
       loading: true,
-      advantages: [
-        { icon: 'fa-solid fa-certificate', title: '国际质量认证', desc: 'ISO 9001 / ISO 14001 / ISO 50001 三大体系认证，中国绿色建材三星标识。' },
-        { icon: 'fa-solid fa-truck-fast', title: '智慧供应链', desc: '5大生产基地 + 智能仓储 + 48小时配送覆盖全国36城。' },
-        { icon: 'fa-solid fa-flask', title: '研发创新', desc: '20+技术专利 · 省级研发中心 · 产学研深度合作。' },
-        { icon: 'fa-solid fa-headset', title: '全程服务', desc: '售前咨询→方案定制→物流配送→技术指导，7×24响应。' },
-        { icon: 'fa-solid fa-leaf', title: '绿色环保', desc: '年碳减排12万吨，多款产品获国家绿色建材认证。' },
-        { icon: 'fa-solid fa-coins', title: '厂家直供', desc: '源头工厂直供，去中间化，品质不变价格更优。' }
-      ],
-      showcaseItems: [
-        {
-          image: 'https://q4.itc.cn/images01/20240905/4c0e38692941457cbcca916c47f7c23c.jpeg',
-          overlay: 'linear-gradient(135deg, rgba(44,122,77,.85) 0%, rgba(0,0,0,.3) 100%)',
-          tag: '工程案例', title: '商业综合体建材方案',
-          desc: '为大型商业项目提供从结构到装饰的全品类建材供应，一站式采购降本增效。',
-          linkText: '查看工程产品'
-        },
-        {
-          image: 'https://5b0988e595225.cdn.sohucs.com/images/20181222/681613421a4b41c6a007d03076e04cac.jpeg',
-          overlay: 'linear-gradient(135deg, rgba(26,58,92,.85) 0%, rgba(0,0,0,.3) 100%)',
-          tag: '海绵城市', title: '生态透水铺装系统',
-          desc: '透水砖+透水混凝土+雨水收集模块，助力海绵城市建设，缓解城市内涝。',
-          linkText: '了解透水产品'
-        },
-        {
-          image: 'https://img2.baidu.com/it/u=50931019,986553898&fm=253&fmt=auto&app=138&f=JPEG?w=650&h=406',
-          overlay: 'linear-gradient(135deg, rgba(44,122,77,.85) 0%, rgba(0,0,0,.3) 100%)',
-          tag: '绿色节能', title: '建筑保温隔热系统',
-          desc: 'XPS挤塑板+岩棉板+保温涂料，打造A级防火节能建筑外围护体系。',
-          linkText: '查看保温产品'
-        }
-      ]
+      advantages: [],
+      showcaseItems: [],
+      imgBase: BACKEND_BASE
     }
   },
   computed: {
@@ -218,7 +192,28 @@ export default {
   methods: {
     onLoadDone() { this.loading = false },
     getCatCount(catId) { return store.products.filter(p => p.categoryId === catId && p.status).length },
-    formatDate(d) { const parts = d.split('-'); return parts[1] + '月' + parts[2] + '日, ' + parts[0] }
+    formatDate(d) { const parts = d.split('-'); return parts[1] + '月' + parts[2] + '日, ' + parts[0] },
+    getImageUrl(url) {
+      if (!url) return ''
+      if (url.startsWith('http')) return url
+      return `${this.imgBase}${url}`
+    },
+    async loadHomeData() {
+      try {
+        const res = await getHomeIndexData()
+        if (res.showcaseItems && Array.isArray(res.showcaseItems)) {
+          this.showcaseItems = res.showcaseItems
+        }
+        if (res.advantages && Array.isArray(res.advantages)) {
+          this.advantages = res.advantages
+        }
+      } catch (error) {
+        console.error('获取首页数据失败：', error)
+      }
+    }
+  },
+  mounted() {
+    this.loadHomeData()
   }
 }
 </script>

@@ -1,6 +1,7 @@
 // ========== 恒源建材 路由配置 ==========
 
 import { createRouter, createWebHistory } from 'vue-router'
+import { recordVisit } from '@/api/index.js'   // 引入访客记录函数
 
 const routes = [
   // ===== 前台 5 个独立页面 =====
@@ -69,6 +70,12 @@ const routes = [
         meta: { title: '仪表盘 - 管理后台' }
       },
       {
+        path: 'visitor',
+        name: 'AdminVisitor',
+        component: () => import('@/components/admin/VisitorStats.vue'),
+        meta: { title: '访客统计 - 管理后台' }
+      },
+      {
         path: 'products',
         name: 'AdminProducts',
         component: () => import('@/components/admin/ProductManage.vue'),
@@ -115,6 +122,24 @@ const routes = [
         name: 'AdminCategories',
         component: () => import('@/components/admin/CategoryManage.vue'),
         meta: { title: '分类管理 - 管理后台' }
+      },
+      {
+        path: 'showcase',
+        name: 'AdminShowcase',
+        component: () => import('@/components/admin/ShowcaseManage.vue'),
+        meta: { title: '展示项管理 - 管理后台' }
+      },
+      {
+        path: 'advantage',
+        name: 'AdminAdvantage',
+        component: () => import('@/components/admin/AdvantageManage.vue'),
+        meta: { title: '核心优势管理 - 管理后台' }
+      },
+      {
+        path: 'files',
+        name: 'AdminFiles',
+        component: () => import('@/components/admin/FileManage.vue'),
+        meta: { title: '附件管理 - 管理后台' }
       }
     ]
   },
@@ -158,9 +183,17 @@ router.beforeEach((to, from, next) => {
   }
 })
 
-// 设置页面标题
-router.afterEach((to) => {
+// 设置页面标题 + 记录前台访问
+router.afterEach((to, from) => {
+  // 1. 设置页面标题
   document.title = to.meta.title || '恒源建材'
+
+  // 2. 访客统计：只记录前台页面（路径不以 /admin 开头）
+  const path = to.path
+  if (path && !path.startsWith('/admin')) {
+    // 调用记录函数，后端已做去重和过滤，这里简单调用即可
+    recordVisit(path).catch(err => console.error('[访客统计] 记录失败:', err))
+  }
 })
 
 export default router

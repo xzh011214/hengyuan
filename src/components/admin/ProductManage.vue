@@ -32,7 +32,8 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="220" align="center">
+        <!-- 操作列加宽，增加删除按钮 -->
+        <el-table-column label="操作" width="280" align="center">
           <template #default="{ row }">
             <el-button type="primary" size="small" text @click="openEdit(row)">
               <el-icon><Edit /></el-icon> 编辑
@@ -40,6 +41,10 @@
             <el-button :type="row.status ? 'warning' : 'success'" size="small" text @click="toggleStatus(row)">
               <el-icon><component :is="row.status ? 'Bottom' : 'Top'" /></el-icon>
               {{ row.status ? '下架' : '上架' }}
+            </el-button>
+            <!-- 新增删除按钮 -->
+            <el-button type="danger" size="small" text @click="handleDel(row)">
+              <el-icon><Delete /></el-icon> 删除
             </el-button>
           </template>
         </el-table-column>
@@ -70,7 +75,10 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="产品图片">
-              <UploadImage v-model="form.image" />
+              <UploadImage v-model="form.image" 
+               relatedType="product" 
+              :relatedId="editingId || null" 
+    />
             </el-form-item>
           </el-col>
         </el-row>
@@ -96,6 +104,7 @@
 import { store, api } from '@/stores/data.js'
 import UploadImage from '@/components/admin/UploadImage.vue'
 import IconPicker from '@/components/admin/IconPicker.vue'
+import { Edit, Plus, Bottom, Top, Delete } from '@element-plus/icons-vue'
 // 修正：导入路径改为 @/api/request
 import { BACKEND_BASE } from '@/api/request'
 
@@ -142,29 +151,55 @@ export default {
       this.editingId = row.id
       this.dialogVisible = true
     },
-    handleSave() {
-      this.$refs.formRef.validate((valid) => {
-        if (!valid) return
-        console.log('提交的表单数据：', this.form)
-        if (this.isEdit) {
-          api.updateProduct({ id: this.editingId, ...this.form, status: this.form.status ?? 1 })
-            .then(() => {
-              const product = store.products.find(p => p.id === this.editingId)
-              if (product) Object.assign(product, { ...this.form, status: product.status })
-              this.$message({ type: 'success', message: '产品信息已更新' })
-            }).catch(() => { this.fallbackSave() })
-            .finally(() => { this.dialogVisible = false })
-        } else {
-          api.addProduct({ ...this.form, status: 1 })
-            .then((res) => {
-              const newProduct = { id: res?.id || Date.now(), ...this.form, status: true }
-              store.products.push(newProduct)
-              this.$message({ type: 'success', message: '产品已添加' })
-            }).catch(() => { this.fallbackSave() })
-            .finally(() => { this.dialogVisible = false })
-        }
-      })
-    },
+   handleSave() {
+  this.$refs.formRef.validate((valid) => {
+    if (!valid) return
+    console.log('提交的表单数据：', this.form)
+
+    if (this.isEdit) {
+      // 编辑逻辑不变
+      api.updateProduct({ id: this.editingId, ...this.form, status: this.form.status ?? 1 })
+        .then(() => {
+          const product = store.products.find(p => p.id === this.editingId)
+          if (product) Object.assign(product, { ...this.form, status: product.status })
+          this.$message({ type: 'success', message: '产品信息已更新' })
+        })
+        .catch(() => { this.fallbackSave() })
+        .finally(() => { this.dialogVisible = false })
+    } else {
+      // 新增逻辑
+      api.addProduct({ ...this.form, status: 1 })
+        .then((res) => {
+          // 获取新增产品的真实ID（根据实际接口返回格式调整）
+          const newId = res?.id || Date.now()
+          const newProduct = { id: newId, ...this.form, status: true }
+          store.products.push(newProduct)
+
+          // ---- 补关联图片 ----
+          if (this.form.image) {
+            // 提取相对路径（去除前导 /upload/）
+            const relativePath = this.form.image.replace(/^\/upload\//, '')
+            this.updateFileRelated(relativePath, 'product', newId)
+          }
+
+          this.$message({ type: 'success', message: '产品已添加' })
+        })
+        .catch(() => { this.fallbackSave() })
+        .finally(() => { this.dialogVisible = false })
+    }
+  })
+},
+
+// 新增：更新文件关联方法
+async updateFileRelated(filePath, relatedType, relatedId) {
+  try {
+    await api.updateFileRelated(filePath, relatedType, relatedId)
+    console.log('文件关联更新成功')
+  } catch (err) {
+    console.warn('文件关联更新失败，但产品已保存', err)
+    // 不影响主流程，可忽略或提示用户
+  }
+},
     fallbackSave() {
       if (this.isEdit) {
         const product = store.products.find(p => p.id === this.editingId)
@@ -186,6 +221,21 @@ export default {
         .then(() => { row.status = newStatus === 1 })
         .catch(() => { row.status = !row.status })
       this.$message({ type: 'success', message: newStatus === 1 ? '产品已上架' : '产品已下架' })
+    },
+    // 新增删除产品方法
+    handleDel(row) {
+      this.$confirm(`确定删除产品【${row.name}】？删除后数据无法恢复`, '删除提示', {
+        type: 'warning'
+      }).then(async () => {
+        // 调用删除接口
+        await api.deleteProduct(row.id)
+        // 前端列表移除当前行
+        const index = this.store.products.findIndex(item => item.id === row.id)
+        if (index > -1) this.store.products.splice(index, 1)
+        this.$message.success('删除成功')
+      }).catch(() => {
+        // 取消删除无操作
+      })
     }
   }
 }

@@ -93,7 +93,7 @@ export const store = reactive({
     mission: '为客户提供优质、环保、安全的建材产品，助力建筑行业可持续发展。',
     // 董事长寄语（用于关于页右侧大引用）
     quote: '爱无疆，行之，方使爱得以永续，生生不息。',
-    chairman: { name: '张志远', title: '创始人 / 董事长' },
+    chairman: { name: '许文元', title: '创始人 / 董事长' },
     stats: {
       projects: 2000,
       patents: 20,

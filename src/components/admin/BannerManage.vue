@@ -51,7 +51,12 @@
           <el-input v-model="form.subtitle" type="textarea" :rows="2" placeholder="请输入轮播图描述" />
         </el-form-item>
         <el-form-item label="轮播图片" prop="image">
-          <UploadImage v-model="form.image" />
+          <!-- 添加关联参数 -->
+          <UploadImage 
+            v-model="form.image" 
+            relatedType="banner" 
+            :relatedId="editingId" 
+          />
         </el-form-item>
         <el-form-item label="图标类名">
           <IconPicker v-model="form.icon" />
